@@ -1,0 +1,37 @@
+{
+  "appTitle": "SwasthyaHMS",
+  "nav": {
+    "dashboard": "Dashboard",
+    "patients": "Patients",
+    "appointments": "Appointments & OPD Queue",
+    "clinical": "OPD / IPD Clinical",
+    "pharmacy": "Pharmacy POS",
+    "lab": "Laboratory",
+    "billing": "Billing & GST",
+    "users": "Staff & RBAC",
+    "logout": "Sign Out"
+  },
+  "auth": {
+    "title": "Hospital Staff Sign In",
+    "subtitle": "Multi-Tenant Healthcare Management",
+    "orgCode": "Hospital / Clinic Code",
+    "username": "Username",
+    "password": "Password",
+    "signIn": "Sign In",
+    "mfaTitle": "Two-Factor Verification",
+    "mfaPrompt": "Enter the 6-digit code from your authenticator app.",
+    "verify": "Verify & Continue",
+    "backToLogin": "Back to Sign In"
+  },
+  "users": {
+    "title": "Staff & Role Management",
+    "addStaff": "Add Staff Member",
+    "fullName": "Full Name",
+    "username": "Username",
+    "email": "Email",
+    "phone": "Mobile (India)",
+    "status": "Status",
+    "mfa": "2FA",
+    "branches": "Branch Roles"
+  }
+}

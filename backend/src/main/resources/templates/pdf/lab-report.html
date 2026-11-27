@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <style>
+        body { font-family: sans-serif; font-size: 12px; color: #1e293b; margin: 24px; }
+        .header { border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 16px; }
+        .title { font-size: 18px; font-weight: bold; color: #0f766e; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+        th { background-color: #f1f5f9; }
+        .flag-CRITICAL_HIGH, .flag-CRITICAL_LOW { color: #dc2626; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <div class="title" th:text="${branch.name + ' — Diagnostic Laboratory'}">Lab</div>
+    <div th:text="${branch.addressLine1 + ', ' + branch.city}">Address</div>
+</div>
+<p>
+    <strong>Patient:</strong> <span th:text="${patient.fullName + ' (' + patient.uhid + ')'}">Patient</span> |
+    <strong>Age/Gender:</strong> <span th:text="${ageDisplay + ' / ' + patient.gender}">Age</span><br/>
+    <strong>Order No:</strong> <span th:text="${order.orderNumber}">LAB-001</span> |
+    <strong>Test:</strong> <span th:text="${item.testName}">Test</span> |
+    <strong>Date (IST):</strong> <span th:text="${dateIst}">Date</span>
+</p>
+<table>
+    <thead>
+        <tr><th>Parameter</th><th>Observed Value</th><th>Unit</th><th>Reference Range</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+        <tr th:each="r : ${item.results}">
+            <td th:text="${r.paramName}">Param</td>
+            <td th:text="${r.resultValue}">Val</td>
+            <td th:text="${r.unit}">Unit</td>
+            <td th:text="${r.refRange}">Range</td>
+            <td th:class="${'flag-' + r.abnormalFlag}" th:text="${r.abnormalFlag}">NORMAL</td>
+        </tr>
+    </tbody>
+</table>
+<p style="margin-top: 28px; text-align: right;"><strong>Verified By Pathologist</strong></p>
+</body>
+</html>

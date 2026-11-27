@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <style>
+        body { font-family: sans-serif; font-size: 12px; color: #1e293b; margin: 24px; }
+        .header { border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 14px; }
+        .title { font-size: 18px; font-weight: bold; color: #0f766e; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+        th { background-color: #f1f5f9; }
+        .num { text-align: right; }
+        .totals { margin-top: 14px; width: 320px; margin-left: auto; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <div class="title" th:text="${branch.name}">Hospital</div>
+    <div th:text="${branch.addressLine1 + ', ' + branch.city + ' - ' + branch.pincode}">Address</div>
+    <div>GSTIN: <span th:text="${branch.gstin != null ? branch.gstin : 'EXEMPT'}">GSTIN</span> | State Code: <span th:text="${branch.stateCode}">27</span></div>
+</div>
+
+<p>
+    <strong>TAX INVOICE / BILL OF SUPPLY</strong><br/>
+    <strong>Invoice No:</strong> <span th:text="${invoice.invoiceNumber != null ? invoice.invoiceNumber : 'DRAFT'}">INV</span> |
+    <strong>FY:</strong> <span th:text="${invoice.financialYear}">2026-27</span> |
+    <strong>Date (IST):</strong> <span th:text="${dateIst}">Date</span><br/>
+    <strong>Patient:</strong> <span th:text="${patient.fullName + ' (' + patient.uhid + ')'}">Patient</span>
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Description</th><th>SAC/HSN</th><th class="num">Qty</th><th class="num">Rate</th>
+            <th class="num">Disc</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total (INR)</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr th:each="it : ${invoice.items}">
+            <td th:text="${it.description}">Item</td>
+            <td th:text="${it.sacHsnCode}">999312</td>
+            <td class="num" th:text="${it.quantity}">1</td>
+            <td class="num" th:text="${it.unitPrice}">500.00</td>
+            <td class="num" th:text="${it.discountAmount}">0.00</td>
+            <td class="num" th:text="${it.cgstAmount}">0.00</td>
+            <td class="num" th:text="${it.sgstAmount}">0.00</td>
+            <td class="num" th:text="${it.lineTotal}">500.00</td>
+        </tr>
+    </tbody>
+</table>
+
+<table class="totals">
+    <tr><td>Subtotal</td><td class="num" th:text="${'INR ' + invoice.subtotalAmount}">0</td></tr>
+    <tr><td>Discount</td><td class="num" th:text="${'INR ' + invoice.discountAmount}">0</td></tr>
+    <tr><td>CGST + SGST</td><td class="num" th:text="${'INR ' + invoice.cgstAmount.add(invoice.sgstAmount)}">0</td></tr>
+    <tr><td><strong>Grand Total</strong></td><td class="num"><strong th:text="${'INR ' + invoice.totalAmount}">0</strong></td></tr>
+    <tr><td>Paid Amount</td><td class="num" th:text="${'INR ' + invoice.paidAmount}">0</td></tr>
+    <tr><td><strong>Balance Due</strong></td><td class="num"><strong th:text="${'INR ' + invoice.balanceDue}">0</strong></td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,123 @@
+-- V4: Doctors, Schedules, Appointments & OPD Token Queue
+
+CREATE TABLE doctor_profiles (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    public_id CHAR(36) NOT NULL,
+    org_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    department_id BIGINT UNSIGNED NOT NULL,
+    registration_council VARCHAR(100) NOT NULL,
+    registration_number VARCHAR(100) NOT NULL,
+    qualification VARCHAR(200) NOT NULL,
+    specialization VARCHAR(150) NOT NULL,
+    default_slot_minutes INT NOT NULL DEFAULT 15,
+    consultation_fee DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    followup_fee DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    followup_validity_days INT NOT NULL DEFAULT 7,
+    signature_s3_key VARCHAR(512) NULL,
+    is_available_online TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_doc_public_id (public_id),
+    UNIQUE KEY uk_doc_org_user (org_id, user_id),
+    KEY idx_doc_dept (org_id, department_id),
+    CONSTRAINT fk_doc_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_doc_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_doc_dept FOREIGN KEY (department_id) REFERENCES departments (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE doctor_schedules (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    org_id BIGINT UNSIGNED NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    doctor_id BIGINT UNSIGNED NOT NULL,
+    day_of_week INT NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    slot_duration_minutes INT NOT NULL DEFAULT 15,
+    max_walkins_per_session INT NOT NULL DEFAULT 10,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    KEY idx_dsched_lookup (org_id, branch_id, doctor_id, day_of_week, is_active),
+    CONSTRAINT fk_dsched_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_dsched_branch FOREIGN KEY (branch_id) REFERENCES branches (id),
+    CONSTRAINT fk_dsched_doc FOREIGN KEY (doctor_id) REFERENCES doctor_profiles (id),
+    CONSTRAINT chk_dsched_time CHECK (end_time > start_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE doctor_schedule_exceptions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    org_id BIGINT UNSIGNED NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    doctor_id BIGINT UNSIGNED NOT NULL,
+    exception_date DATE NOT NULL,
+    is_unavailable TINYINT(1) NOT NULL DEFAULT 1,
+    override_start_time TIME NULL,
+    override_end_time TIME NULL,
+    reason VARCHAR(200) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_dse_doc_date (org_id, branch_id, doctor_id, exception_date),
+    CONSTRAINT fk_dse_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_dse_branch FOREIGN KEY (branch_id) REFERENCES branches (id),
+    CONSTRAINT fk_dse_doc FOREIGN KEY (doctor_id) REFERENCES doctor_profiles (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE appointments (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    public_id CHAR(36) NOT NULL,
+    org_id BIGINT UNSIGNED NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    patient_id BIGINT UNSIGNED NOT NULL,
+    doctor_id BIGINT UNSIGNED NOT NULL,
+    department_id BIGINT UNSIGNED NOT NULL,
+    appointment_date DATE NOT NULL,
+    slot_start_time TIME NOT NULL,
+    slot_end_time TIME NOT NULL,
+    booking_type ENUM('SCHEDULED','WALK_IN','FOLLOW_UP','EMERGENCY') NOT NULL DEFAULT 'SCHEDULED',
+    booking_source ENUM('RECEPTION','PATIENT_PORTAL','DOCTOR_FOLLOWUP') NOT NULL DEFAULT 'RECEPTION',
+    status ENUM('BOOKED','CHECKED_IN','IN_VITALS','IN_CONSULTATION','COMPLETED','CANCELLED','NO_SHOW') NOT NULL DEFAULT 'BOOKED',
+    chief_complaint VARCHAR(500) NULL,
+    cancellation_reason VARCHAR(255) NULL,
+    reminder_sent_at DATETIME(6) NULL,
+    version INT NOT NULL DEFAULT 0,
+    created_by BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    active_slot_marker TINYINT GENERATED ALWAYS AS (
+        CASE WHEN status NOT IN ('CANCELLED','NO_SHOW') AND booking_type <> 'WALK_IN' THEN 1 ELSE NULL END
+    ) STORED,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_appt_public_id (public_id),
+    UNIQUE KEY uk_appt_no_double_book (org_id, branch_id, doctor_id, appointment_date, slot_start_time, active_slot_marker),
+    KEY idx_appt_doc_date (org_id, branch_id, doctor_id, appointment_date, status),
+    KEY idx_appt_patient (org_id, patient_id, appointment_date),
+    CONSTRAINT fk_appt_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_appt_branch FOREIGN KEY (branch_id) REFERENCES branches (id),
+    CONSTRAINT fk_appt_patient FOREIGN KEY (patient_id) REFERENCES patients (id),
+    CONSTRAINT fk_appt_doc FOREIGN KEY (doctor_id) REFERENCES doctor_profiles (id),
+    CONSTRAINT fk_appt_dept FOREIGN KEY (department_id) REFERENCES departments (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE opd_tokens (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    org_id BIGINT UNSIGNED NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    appointment_id BIGINT UNSIGNED NOT NULL,
+    doctor_id BIGINT UNSIGNED NOT NULL,
+    token_date DATE NOT NULL,
+    token_number INT NOT NULL,
+    priority ENUM('NORMAL','SENIOR_CITIZEN','EMERGENCY') NOT NULL DEFAULT 'NORMAL',
+    queue_status ENUM('WAITING','VITALS_DONE','CALLED','IN_ROOM','DONE','SKIPPED') NOT NULL DEFAULT 'WAITING',
+    called_at DATETIME(6) NULL,
+    completed_at DATETIME(6) NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_token_appt (appointment_id),
+    UNIQUE KEY uk_token_daily_seq (org_id, branch_id, doctor_id, token_date, token_number),
+    KEY idx_token_board (org_id, branch_id, doctor_id, token_date, queue_status),
+    CONSTRAINT fk_tok_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_tok_branch FOREIGN KEY (branch_id) REFERENCES branches (id),
+    CONSTRAINT fk_tok_appt FOREIGN KEY (appointment_id) REFERENCES appointments (id),
+    CONSTRAINT fk_tok_doc FOREIGN KEY (doctor_id) REFERENCES doctor_profiles (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

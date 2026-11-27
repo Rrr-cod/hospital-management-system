@@ -1,0 +1,19 @@
+spring:
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+hms:
+  security:
+    jwt:
+      cookie-secure: false
+
+logging:
+  level:
+    com.hms: INFO

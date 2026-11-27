@@ -1,0 +1,23 @@
+# Compiled & build artifacts
+target/
+*.jar
+*.war
+*.log
+
+# Environment & cryptographic keys
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db

@@ -1,0 +1,133 @@
+-- V3: Patient Management, UHID Sequences, Family Linking, DPDP Consents, ABDM & Documents
+
+CREATE TABLE uhid_sequences (
+    branch_id BIGINT UNSIGNED NOT NULL,
+    seq_year INT NOT NULL,
+    last_val BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    PRIMARY KEY (branch_id, seq_year),
+    CONSTRAINT fk_uhid_seq_branch FOREIGN KEY (branch_id) REFERENCES branches (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE patients (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    public_id CHAR(36) NOT NULL,
+    org_id BIGINT UNSIGNED NOT NULL,
+    registered_branch_id BIGINT UNSIGNED NOT NULL,
+    uhid VARCHAR(40) NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    middle_name VARCHAR(100) NULL,
+    last_name VARCHAR(100) NULL,
+    date_of_birth DATE NULL,
+    age_years_approx INT NULL,
+    gender ENUM('MALE','FEMALE','OTHER','UNKNOWN') NOT NULL,
+    blood_group ENUM('A_POS','A_NEG','B_POS','B_NEG','AB_POS','AB_NEG','O_POS','O_NEG','UNKNOWN') NOT NULL DEFAULT 'UNKNOWN',
+    phone_enc VARBINARY(256) NOT NULL,
+    phone_hash CHAR(64) NOT NULL,
+    alt_phone_enc VARBINARY(256) NULL,
+    email_enc VARBINARY(512) NULL,
+    email_hash CHAR(64) NULL,
+    address_enc VARBINARY(1024) NULL,
+    city VARCHAR(100) NULL,
+    state VARCHAR(100) NULL,
+    pincode VARCHAR(10) NULL,
+    emergency_contact_name VARCHAR(150) NULL,
+    emergency_contact_phone_enc VARBINARY(256) NULL,
+    emergency_contact_relation VARCHAR(50) NULL,
+    allergies_summary TEXT NULL,
+    chronic_conditions_summary TEXT NULL,
+    preferred_locale VARCHAR(10) NOT NULL DEFAULT 'en',
+    portal_user_id BIGINT UNSIGNED NULL,
+    is_anonymized TINYINT(1) NOT NULL DEFAULT 0,
+    version INT NOT NULL DEFAULT 0,
+    created_by BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    deleted_at DATETIME(6) NULL,
+    deleted_by BIGINT UNSIGNED NULL,
+    active_marker TINYINT GENERATED ALWAYS AS (CASE WHEN deleted_at IS NULL THEN 1 ELSE NULL END) STORED,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_patient_public_id (public_id),
+    UNIQUE KEY uk_patient_uhid (org_id, uhid, active_marker),
+    KEY idx_patient_org_phone (org_id, phone_hash),
+    KEY idx_patient_org_name (org_id, first_name, last_name),
+    CONSTRAINT fk_patient_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_patient_branch FOREIGN KEY (registered_branch_id) REFERENCES branches (id),
+    CONSTRAINT fk_patient_portal_user FOREIGN KEY (portal_user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE patient_families (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    org_id BIGINT UNSIGNED NOT NULL,
+    primary_patient_id BIGINT UNSIGNED NOT NULL,
+    member_patient_id BIGINT UNSIGNED NOT NULL,
+    relationship ENUM('SPOUSE','CHILD','PARENT','SIBLING','GUARDIAN','OTHER') NOT NULL,
+    can_view_records TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_family_pair (org_id, primary_patient_id, member_patient_id),
+    CONSTRAINT fk_pf_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_pf_primary FOREIGN KEY (primary_patient_id) REFERENCES patients (id),
+    CONSTRAINT fk_pf_member FOREIGN KEY (member_patient_id) REFERENCES patients (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE patient_consents (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    org_id BIGINT UNSIGNED NOT NULL,
+    patient_id BIGINT UNSIGNED NOT NULL,
+    consent_purpose ENUM('TREATMENT_CARE','SMS_REMINDERS','WHATSAPP_REMINDERS','ABDM_HEALTH_EXCHANGE','TELEMEDICINE','RESEARCH_ANONYMIZED') NOT NULL,
+    policy_version VARCHAR(20) NOT NULL,
+    consent_language VARCHAR(10) NOT NULL DEFAULT 'en',
+    is_granted TINYINT(1) NOT NULL,
+    capture_channel ENUM('RECEPTION_TABLET','PATIENT_PORTAL','PAPER_SCAN','OTP_VERIFIED') NOT NULL,
+    evidence_s3_key VARCHAR(512) NULL,
+    ip_address VARCHAR(45) NULL,
+    granted_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    revoked_at DATETIME(6) NULL,
+    captured_by BIGINT UNSIGNED NULL,
+    PRIMARY KEY (id),
+    KEY idx_consent_patient_purpose (org_id, patient_id, consent_purpose, revoked_at),
+    CONSTRAINT fk_pc_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_pc_patient FOREIGN KEY (patient_id) REFERENCES patients (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE abdm_links (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    org_id BIGINT UNSIGNED NOT NULL,
+    patient_id BIGINT UNSIGNED NOT NULL,
+    abha_number_enc VARBINARY(256) NULL,
+    abha_number_hash CHAR(64) NULL,
+    abha_address VARCHAR(100) NULL,
+    verification_status ENUM('UNVERIFIED','VERIFIED_OTP','VERIFIED_DEMO','FAILED') NOT NULL DEFAULT 'UNVERIFIED',
+    kyc_verified_at DATETIME(6) NULL,
+    raw_meta JSON NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_abdm_patient (org_id, patient_id),
+    KEY idx_abdm_hash (org_id, abha_number_hash),
+    CONSTRAINT fk_abdm_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_abdm_patient FOREIGN KEY (patient_id) REFERENCES patients (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE patient_documents (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    public_id CHAR(36) NOT NULL,
+    org_id BIGINT UNSIGNED NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    patient_id BIGINT UNSIGNED NOT NULL,
+    encounter_id BIGINT UNSIGNED NULL,
+    document_type ENUM('PRESCRIPTION_EXTERNAL','LAB_EXTERNAL','RADIOLOGY_SCAN','CONSENT_FORM','ID_PROOF','INSURANCE_CARD','DISCHARGE_SUMMARY','OTHER') NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    s3_key VARCHAR(512) NOT NULL,
+    content_type VARCHAR(100) NOT NULL,
+    file_size_bytes BIGINT NOT NULL,
+    checksum_sha256 CHAR(64) NOT NULL,
+    uploaded_by BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    deleted_at DATETIME(6) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_pdoc_public_id (public_id),
+    KEY idx_pdoc_patient (org_id, patient_id, deleted_at),
+    CONSTRAINT fk_pdoc_org FOREIGN KEY (org_id) REFERENCES organizations (id),
+    CONSTRAINT fk_pdoc_patient FOREIGN KEY (patient_id) REFERENCES patients (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

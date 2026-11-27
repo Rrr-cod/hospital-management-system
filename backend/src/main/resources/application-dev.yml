@@ -1,0 +1,11 @@
+spring:
+  jpa:
+    show-sql: false
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+
+logging:
+  level:
+    com.hms: DEBUG
+    org.springframework.security: INFO

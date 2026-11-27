@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <style>
+        body { font-family: sans-serif; font-size: 12px; color: #1e293b; margin: 24px; }
+        .header { border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 16px; }
+        .hospital-name { font-size: 18px; font-weight: bold; color: #0f766e; }
+        .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+        .meta-table td { padding: 4px 6px; vertical-align: top; }
+        .rx-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .rx-table th, .rx-table td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+        .rx-table th { background-color: #f1f5f9; }
+        .footer { margin-top: 32px; text-align: right; font-size: 11px; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <div class="hospital-name" th:text="${branch.name}">Hospital Branch</div>
+    <div th:text="${branch.addressLine1 + ', ' + branch.city + ' - ' + branch.pincode}">Address</div>
+    <div>Ph: <span th:text="${branch.phone}">Phone</span> | Reg: <span th:text="${branch.registrationNumber}">Reg</span></div>
+</div>
+
+<table class="meta-table">
+    <tr>
+        <td><strong>Patient:</strong> <span th:text="${patient.fullName}">Name</span> (<span th:text="${patient.uhid}">UHID</span>)</td>
+        <td><strong>Age / Gender:</strong> <span th:text="${ageDisplay + ' / ' + patient.gender}">30Y / MALE</span></td>
+    </tr>
+    <tr>
+        <td><strong>Rx No:</strong> <span th:text="${rx.rxNumber}">RX-001</span></td>
+        <td><strong>Date (IST):</strong> <span th:text="${dateIst}">Date</span></td>
+    </tr>
+    <tr>
+        <td colspan="2"><strong>Doctor:</strong> <span th:text="${doctorName}">Doctor</span> (<span th:text="${doctor.qualification}">MBBS</span>, Reg: <span th:text="${doctor.registrationNumber}">MMC</span>)</td>
+    </tr>
+</table>
+
+<div th:if="${!#lists.isEmpty(diagnoses)}">
+    <strong>Diagnosis:</strong>
+    <ul>
+        <li th:each="d : ${diagnoses}" th:text="${(d.icd10Code != null ? '[' + d.icd10Code + '] ' : '') + d.diagnosisText}">Diagnosis</li>
+    </ul>
+</div>
+
+<h3>Rx (Prescribed Medications)</h3>
+<table class="rx-table">
+    <thead>
+        <tr>
+            <th>Medicine</th>
+            <th>Dosage</th>
+            <th>Frequency</th>
+            <th>Timing</th>
+            <th>Duration</th>
+            <th>Qty</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr th:each="item : ${items}">
+            <td>
+                <strong th:text="${item.drugNameDisplay}">Drug</strong>
+                <div th:if="${item.instructions != null}" th:text="${item.instructions}" style="font-size: 10px; color: #475569;"></div>
+            </td>
+            <td th:text="${item.dosage}">1 Tab</td>
+            <td th:text="${item.frequency}">1-0-1</td>
+            <td th:text="${item.timing}">AFTER_FOOD</td>
+            <td th:text="${item.durationDays + ' days'}">5 days</td>
+            <td th:text="${item.quantityPrescribed}">10</td>
+        </tr>
+    </tbody>
+</table>
+
+<p th:if="${rx.generalInstructions != null}">
+    <strong>Advice / Instructions:</strong> <span th:text="${rx.generalInstructions}">Instructions</span>
+</p>
+
+<div class="footer">
+    <div>Digitally Signed by <strong th:text="${doctorName}">Doctor</strong></div>
+    <div th:text="${doctor.registrationCouncil + ' ' + doctor.registrationNumber}">Reg</div>
+</div>
+</body>
+</html>
