@@ -17,6 +17,7 @@ import { Avatar, Button, Layout, Menu, Select, Space, Tag, Typography } from 'an
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/authApi';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
 
 const { Header, Sider, Content } = Layout;
 
@@ -85,16 +86,7 @@ export function AppShell() {
         </div>
       </Sider>
       <Layout>
-        <Header
-          style={{
-            background: '#fff',
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
+        <Header className="hms-shell-header">
           <Space>
             {user && user.branches.length > 0 && (
               <Select
@@ -110,6 +102,7 @@ export function AppShell() {
           </Space>
 
           <Space size="middle">
+            <ThemeSwitcher size="middle" />
             <Select
               value={i18n.language}
               style={{ width: 110 }}

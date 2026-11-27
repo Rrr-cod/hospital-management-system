@@ -106,7 +106,7 @@ export function DashboardPage() {
         </Space>
       </div>
 
-      <Card size="small" style={{ background: '#f8fafc', borderRadius: 10 }}>
+      <Card size="small" className="hms-quick-bar">
         <Space wrap>
           <Typography.Text strong style={{ marginRight: 8 }}>Quick Actions:</Typography.Text>
           {hasPermission('PATIENT_WRITE') && (

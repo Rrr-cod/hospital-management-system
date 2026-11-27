@@ -196,8 +196,8 @@ export function ClinicalPage() {
                           size="small"
                           hoverable
                           style={{
-                            borderColor: activeEncounter?.publicId === e.publicId ? '#0f766e' : undefined,
-                            background: activeEncounter?.publicId === e.publicId ? '#f0fdfa' : undefined,
+                            borderColor: activeEncounter?.publicId === e.publicId ? 'var(--hms-teal)' : undefined,
+                            background: activeEncounter?.publicId === e.publicId ? 'rgba(20, 184, 166, 0.14)' : undefined,
                           }}
                           onClick={() => setSelectedEncounterId(e.publicId)}
                         >

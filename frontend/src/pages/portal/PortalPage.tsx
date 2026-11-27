@@ -18,6 +18,7 @@ import {
 import { FilePdfOutlined, LoginOutlined, MedicineBoxOutlined, SafetyOutlined } from '@ant-design/icons';
 import { portalApi } from '../../api/hmsApi';
 import type { EncounterDetail, InvoiceRecord } from '../../types/hms';
+import { ThemeSwitcher } from '../../components/ThemeSwitcher';
 
 export function PortalPage() {
   const [orgCode, setOrgCode] = useState('SAHYADRI');
@@ -81,16 +82,19 @@ export function PortalPage() {
   const activeProfile = session?.profiles.find((p) => p.publicId === selectedProfileId);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '32px 16px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--hms-bg)', padding: '32px 16px' }}>
       <div style={{ maxWidth: 980, margin: '0 auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <Space>
-            <MedicineBoxOutlined style={{ fontSize: 24, color: '#0f766e' }} />
+            <MedicineBoxOutlined style={{ fontSize: 24, color: 'var(--hms-teal)' }} />
             <Typography.Title level={3} style={{ margin: 0 }}>
               SwasthyaHMS Patient Portal
             </Typography.Title>
           </Space>
-          <Link to="/login">Staff Sign In →</Link>
+          <Space>
+            <ThemeSwitcher size="small" />
+            <Link to="/login">Staff Sign In →</Link>
+          </Space>
         </div>
 
         {!session ? (
