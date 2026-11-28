@@ -1,8 +1,38 @@
-:root {
+:root,
+[data-theme='light'] {
   --hms-teal: #0f766e;
   --hms-teal-dark: #115e59;
   --hms-navy: #0f172a;
   --hms-bg: #f1f5f9;
+  --hms-surface: #ffffff;
+  --hms-surface-alt: #f8fafc;
+  --hms-border: #e2e8f0;
+  --hms-sider-bg: #0f172a;
+  --hms-hero: linear-gradient(145deg, #0f172a 0%, #0f766e 100%);
+}
+
+[data-theme='dark'] {
+  --hms-teal: #14b8a6;
+  --hms-teal-dark: #0d9488;
+  --hms-navy: #020617;
+  --hms-bg: #0b1120;
+  --hms-surface: #111827;
+  --hms-surface-alt: #1e293b;
+  --hms-border: #1f2937;
+  --hms-sider-bg: #090e1a;
+  --hms-hero: linear-gradient(145deg, #020617 0%, #115e59 100%);
+}
+
+[data-theme='ocean'] {
+  --hms-teal: #38bdf8;
+  --hms-teal-dark: #0284c7;
+  --hms-navy: #030d16;
+  --hms-bg: #06141f;
+  --hms-surface: #0c2233;
+  --hms-surface-alt: #122d42;
+  --hms-border: #1b3b54;
+  --hms-sider-bg: #04101a;
+  --hms-hero: linear-gradient(145deg, #04121d 0%, #0369a1 100%);
 }
 
 html, body, #root {
@@ -12,6 +42,7 @@ html, body, #root {
   background-color: var(--hms-bg);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease;
 }
 
 .tabular-nums {
@@ -19,27 +50,62 @@ html, body, #root {
 }
 
 .hms-kpi-card {
+  height: 100%;
   border-radius: 12px !important;
-  border: 1px solid #e2e8f0 !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  border: 1px solid var(--hms-border) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
   transition: transform 0.15s ease, box-shadow 0.15s ease !important;
 }
 
 .hms-kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.08) !important;
+  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.12) !important;
+}
+
+.hms-sider {
+  background: var(--hms-sider-bg) !important;
+  height: 100vh;
+  position: sticky !important;
+  top: 0;
+  border-right: 1px solid var(--hms-border);
+}
+
+.hms-sider .ant-menu-dark {
+  background: transparent !important;
+}
+
+.hms-shell-header {
+  background: var(--hms-surface) !important;
+  padding: 0 24px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--hms-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 
 .hms-shell-content {
   margin: 20px;
   padding: 24px;
-  background: #ffffff;
+  background: var(--hms-surface);
   border-radius: 14px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--hms-border);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+}
+
+.hms-quick-bar {
+  background: var(--hms-surface-alt) !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--hms-border) !important;
 }
 
 .hms-login-hero {
-  background: linear-gradient(145deg, #0f172a 0%, #0f766e 100%);
+  background: var(--hms-hero);
   color: #ffffff;
+}
+
+.hms-auth-panel {
+  background: var(--hms-bg);
 }

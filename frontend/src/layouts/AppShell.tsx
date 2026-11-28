@@ -17,6 +17,7 @@ import { Avatar, Button, Layout, Menu, Select, Space, Tag, Typography } from 'an
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/authApi';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
 
 const { Header, Sider, Content } = Layout;
 
@@ -56,7 +57,7 @@ export function AppShell() {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider breakpoint="lg" collapsedWidth="64" theme="dark" width={240}>
+      <Sider className="hms-sider" breakpoint="lg" collapsedWidth="64" theme="dark" width={248}>
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           <div style={{ padding: '16px', color: '#fff', fontWeight: 700, fontSize: 18 }}>
             {t('appTitle')}
@@ -65,12 +66,12 @@ export function AppShell() {
           <Menu
             theme="dark"
             mode="inline"
-            style={{ flex: 1 }}
+            style={{ flex: 1, overflowY: 'auto' }}
             selectedKeys={[location.pathname]}
             items={navItems}
             onClick={({ key }) => navigate(key)}
           />
-          <div style={{ padding: 12, borderTop: '1px solid rgba(255,255,255,0.12)' }}>
+          <div style={{ padding: '12px 14px', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
             <Button
               block
               danger
@@ -85,21 +86,12 @@ export function AppShell() {
         </div>
       </Sider>
       <Layout>
-        <Header
-          style={{
-            background: '#fff',
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
+        <Header className="hms-shell-header">
           <Space>
             {user && user.branches.length > 0 && (
               <Select
                 value={activeBranchPublicId ?? undefined}
-                style={{ width: 220 }}
+                style={{ minWidth: 250 }}
                 onChange={(val) => setActiveBranch(val)}
                 options={user.branches.map((b) => ({
                   value: b.branchPublicId,
@@ -110,6 +102,7 @@ export function AppShell() {
           </Space>
 
           <Space size="middle">
+            <ThemeSwitcher size="middle" />
             <Select
               value={i18n.language}
               style={{ width: 110 }}

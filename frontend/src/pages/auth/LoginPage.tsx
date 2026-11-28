@@ -15,6 +15,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { authApi } from '../../api/authApi';
 import { useAuthStore } from '../../store/authStore';
+import { ThemeSwitcher } from '../../components/ThemeSwitcher';
 
 const loginSchema = z.object({
   orgCode: z.string().min(2, 'Organization code is required').max(20),
@@ -135,8 +136,11 @@ export function LoginPage() {
         </Typography.Text>
       </Col>
 
-      <Col xs={24} md={12} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: '#f8fafc' }}>
-        <Card style={{ width: '100%', maxWidth: 440, borderRadius: 14, boxShadow: '0 12px 32px rgba(15, 23, 42, 0.08)' }}>
+      <Col xs={24} md={12} className="hms-auth-panel" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, position: 'relative' }}>
+        <div style={{ position: 'absolute', top: 18, right: 24 }}>
+          <ThemeSwitcher size="small" />
+        </div>
+        <Card style={{ width: '100%', maxWidth: 440, borderRadius: 14, boxShadow: '0 12px 32px rgba(15, 23, 42, 0.12)' }}>
           <Space direction="vertical" size="middle" style={{ width: '100%' }}>
             <div>
               <Typography.Title level={3} style={{ marginBottom: 4 }}>

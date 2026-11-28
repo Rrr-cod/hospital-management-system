@@ -1,26 +1,44 @@
 package com.hms.tenant.service;
 
+import com.hms.appointment.domain.Appointment;
 import com.hms.appointment.domain.DoctorProfile;
 import com.hms.appointment.domain.DoctorSchedule;
+import com.hms.appointment.dto.AppointmentDtos;
+import com.hms.appointment.repository.AppointmentRepository;
 import com.hms.appointment.repository.DoctorProfileRepository;
 import com.hms.appointment.repository.DoctorScheduleRepository;
+import com.hms.appointment.service.AppointmentService;
 import com.hms.auth.domain.User;
 import com.hms.auth.repository.UserRepository;
+import com.hms.billing.domain.Invoice;
+import com.hms.billing.domain.InvoiceItem;
 import com.hms.billing.domain.PayerTariff;
+import com.hms.billing.domain.Payment;
 import com.hms.billing.domain.ServiceCatalog;
+import com.hms.billing.dto.BillingDtos;
+import com.hms.billing.repository.InvoiceRepository;
 import com.hms.billing.repository.PayerTariffRepository;
 import com.hms.billing.repository.ServiceCatalogRepository;
+import com.hms.billing.service.BillingService;
 import com.hms.clinical.domain.Bed;
+import com.hms.clinical.domain.IpdAdmission;
 import com.hms.clinical.domain.Ward;
+import com.hms.clinical.dto.ClinicalDtos;
 import com.hms.clinical.repository.BedRepository;
 import com.hms.clinical.repository.WardRepository;
+import com.hms.clinical.service.ClinicalService;
+import com.hms.lab.domain.LabOrder;
 import com.hms.lab.domain.LabTest;
 import com.hms.lab.domain.LabTestParameter;
+import com.hms.lab.dto.LabDtos;
+import com.hms.lab.repository.LabOrderRepository;
 import com.hms.lab.repository.LabTestParameterRepository;
 import com.hms.lab.repository.LabTestRepository;
+import com.hms.lab.service.LabService;
 import com.hms.patient.domain.Patient;
 import com.hms.patient.domain.PatientConsent;
 import com.hms.patient.dto.PatientDtos;
+import com.hms.patient.repository.PatientRepository;
 import com.hms.patient.service.PatientService;
 import com.hms.pharmacy.domain.Drug;
 import com.hms.pharmacy.domain.DrugBatch;
@@ -28,6 +46,7 @@ import com.hms.pharmacy.repository.DrugBatchRepository;
 import com.hms.pharmacy.repository.DrugRepository;
 import com.hms.shared.context.CurrentUser;
 import com.hms.shared.context.TenantContext;
+import com.hms.shared.util.FinancialYearUtil;
 import com.hms.tenant.domain.Branch;
 import com.hms.tenant.domain.Department;
 import com.hms.tenant.domain.Organization;
@@ -39,6 +58,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,6 +91,14 @@ public class HospitalDemoDataSeeder implements CommandLineRunner {
     private final PayerTariffRepository tariffRepository;
     private final ServiceCatalogRepository serviceCatalogRepository;
     private final PatientService patientService;
+    private final PatientRepository patientRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final AppointmentService appointmentService;
+    private final ClinicalService clinicalService;
+    private final LabOrderRepository labOrderRepository;
+    private final LabService labService;
+    private final InvoiceRepository invoiceRepository;
+    private final BillingService billingService;
 
     @Override
     @Transactional
@@ -81,10 +109,6 @@ public class HospitalDemoDataSeeder implements CommandLineRunner {
         Branch branch = branchRepository.findByOrgIdAndDeletedAtIsNull(org.getId()).stream().findFirst().orElse(null);
         if (branch == null) return;
 
-        if (!departmentRepository.findByOrgIdAndBranchIdAndDeletedAtIsNullOrderByNameAsc(org.getId(), branch.getId()).isEmpty()) {
-            return;
-        }
-
         User admin = userRepository.findByOrgIdAndUsernameIgnoreCaseAndDeletedAtIsNull(org.getId(), "admin").orElseThrow();
         User doctorUser = userRepository.findByOrgIdAndUsernameIgnoreCaseAndDeletedAtIsNull(org.getId(), "dr.deshmukh").orElseThrow();
 
@@ -94,6 +118,16 @@ public class HospitalDemoDataSeeder implements CommandLineRunner {
         ));
 
         try {
+            if (departmentRepository.findByOrgIdAndBranchIdAndDeletedAtIsNullOrderByNameAsc(org.getId(), branch.getId()).isEmpty()) {
+                seedMasterAndPatients(org, branch, doctorUser);
+            }
+            seedOperationalActivityIfEmpty(org, branch);
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    private void seedMasterAndPatients(Organization org, Branch branch, User doctorUser) {
             Department genMed = saveDept(org.getId(), branch.getId(), "GENMED", "General Medicine");
             saveDept(org.getId(), branch.getId(), "ORTHO", "Orthopedics");
             saveDept(org.getId(), branch.getId(), "PEDIA", "Pediatrics");
@@ -168,9 +202,98 @@ public class HospitalDemoDataSeeder implements CommandLineRunner {
                             PatientConsent.Purpose.TREATMENT_CARE, "v1.2", true, PatientConsent.CaptureChannel.RECEPTION_TABLET))
             ));
 
-            log.info("Seeded operational demo data (departments, doctor schedule, wards/beds, drugs/batches, lab tests, tariffs, patients).");
-        } finally {
-            TenantContext.clear();
+            log.info("Seeded master data and demo patients (departments, doctor schedule, wards/beds, drugs/batches, lab tests, tariffs, patients).");
+    }
+
+    private void seedOperationalActivityIfEmpty(Organization org, Branch branch) {
+        List<Patient> patients = patientRepository
+                .searchPatients(org.getId(), null, null, PageRequest.of(0, 10))
+                .getContent();
+        if (patients.isEmpty()) return;
+
+        Patient primaryPatient = patients.get(0);
+        Patient secondaryPatient = patients.size() > 1 ? patients.get(1) : primaryPatient;
+        DoctorProfile doctor = doctorProfileRepository.findByOrgIdOrderByIdAsc(org.getId()).stream().findFirst().orElse(null);
+        if (doctor == null) return;
+
+        LocalDate today = LocalDate.now(FinancialYearUtil.INDIA_ZONE);
+
+        if (appointmentRepository.count() == 0) {
+            appointmentService.bookAppointment(new AppointmentDtos.BookAppointmentRequest(
+                    primaryPatient.getPublicId(), doctor.getPublicId(), today, LocalTime.of(10, 0),
+                    Appointment.BookingType.WALK_IN, "Fever and body ache for 2 days"
+            ));
+            appointmentService.bookAppointment(new AppointmentDtos.BookAppointmentRequest(
+                    secondaryPatient.getPublicId(), doctor.getPublicId(), today, LocalTime.of(10, 30),
+                    Appointment.BookingType.SCHEDULED, "Routine HbA1c and diabetes follow-up"
+            ));
+            log.info("Seeded today's OPD demo appointments and queue token.");
+        }
+
+        if (bedRepository.countByOrgIdAndBranchIdAndStatus(org.getId(), branch.getId(), Bed.Status.OCCUPIED) == 0) {
+            bedRepository.findByOrgIdAndBranchIdOrderByWardIdAscBedNumberAsc(org.getId(), branch.getId())
+                    .stream()
+                    .filter(b -> b.getStatus() == Bed.Status.AVAILABLE)
+                    .findFirst()
+                    .ifPresent(bed -> clinicalService.admitPatient(new ClinicalDtos.AdmitPatientRequest(
+                            secondaryPatient.getPublicId(),
+                            doctor.getPublicId(),
+                            bed.getPublicId(),
+                            IpdAdmission.AdmissionType.PLANNED,
+                            IpdAdmission.PayerType.SELF_PAY,
+                            false,
+                            "Uncontrolled Type 2 Diabetes for insulin titration"
+                    )));
+            log.info("Seeded active IPD bed admission.");
+        }
+
+        if (labOrderRepository.count() == 0) {
+            labTestRepository.findByOrgIdAndActiveTrueOrderByNameAsc(org.getId())
+                    .stream()
+                    .filter(t -> "CBC".equalsIgnoreCase(t.getCode()))
+                    .findFirst()
+                    .ifPresent(cbc -> labService.createOrder(new LabDtos.CreateLabOrderRequest(
+                            primaryPatient.getPublicId(),
+                            doctor.getPublicId(),
+                            LabOrder.Priority.ROUTINE,
+                            "Rule out viral leukopenia",
+                            List.of(cbc.getPublicId())
+                    )));
+            log.info("Seeded pending CBC lab order.");
+        }
+
+        if (invoiceRepository.count() == 0) {
+            List<ServiceCatalog> services = serviceCatalogRepository.findByOrgIdAndActiveTrueOrderByNameAsc(org.getId());
+            ServiceCatalog opdSvc = services.stream().filter(s -> "OPD_CONS".equalsIgnoreCase(s.getCode())).findFirst().orElse(null);
+            ServiceCatalog cbcSvc = services.stream().filter(s -> "LAB_CBC".equalsIgnoreCase(s.getCode())).findFirst().orElse(null);
+            ServiceCatalog ecgSvc = services.stream().filter(s -> "ECG_12".equalsIgnoreCase(s.getCode())).findFirst().orElse(null);
+
+            if (opdSvc != null) {
+                List<BillingDtos.CreateInvoiceItemInput> inv1Items = cbcSvc != null
+                        ? List.of(
+                                new BillingDtos.CreateInvoiceItemInput(opdSvc.getPublicId(), InvoiceItem.ItemType.CONSULTATION, null, BigDecimal.ONE, null, BigDecimal.ZERO),
+                                new BillingDtos.CreateInvoiceItemInput(cbcSvc.getPublicId(), InvoiceItem.ItemType.LAB, null, BigDecimal.ONE, null, BigDecimal.ZERO)
+                        )
+                        : List.of(new BillingDtos.CreateInvoiceItemInput(opdSvc.getPublicId(), InvoiceItem.ItemType.CONSULTATION, null, BigDecimal.ONE, null, BigDecimal.ZERO));
+
+                BillingDtos.InvoiceDto inv1 = billingService.createInvoice(new BillingDtos.CreateInvoiceRequest(
+                        primaryPatient.getPublicId(), null, Invoice.InvoiceType.OPD, BigDecimal.ZERO, inv1Items
+                ));
+                billingService.collectPayment(inv1.publicId(), new BillingDtos.CollectPaymentRequest(
+                        Payment.PaymentMode.UPI, inv1.patientPayableAmount(), "UPI-4092817263", "OPD consultation + lab"
+                ));
+            }
+
+            if (ecgSvc != null) {
+                BillingDtos.InvoiceDto inv2 = billingService.createInvoice(new BillingDtos.CreateInvoiceRequest(
+                        secondaryPatient.getPublicId(), null, Invoice.InvoiceType.OPD, BigDecimal.ZERO,
+                        List.of(new BillingDtos.CreateInvoiceItemInput(ecgSvc.getPublicId(), InvoiceItem.ItemType.SERVICE, null, BigDecimal.ONE, null, BigDecimal.ZERO))
+                ));
+                billingService.collectPayment(inv2.publicId(), new BillingDtos.CollectPaymentRequest(
+                        Payment.PaymentMode.CASH, inv2.patientPayableAmount(), null, "12-Lead ECG screening"
+                ));
+            }
+            log.info("Seeded paid demo invoices for revenue & payment-mode analytics.");
         }
     }
 
