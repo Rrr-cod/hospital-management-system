@@ -15,7 +15,7 @@ export function ThemeSwitcher({ size = 'middle' }: ThemeSwitcherProps) {
       size={size}
       value={mode}
       onChange={setMode}
-      style={{ width: 155 }}
+      style={{ minWidth: 175 }}
       suffixIcon={<BgColorsOutlined />}
       options={[
         { value: 'light', label: '☀️ Clinical Light' },

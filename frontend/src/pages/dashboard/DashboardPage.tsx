@@ -29,6 +29,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useAuthStore } from '../../store/authStore';
+import { useThemeStore } from '../../store/themeStore';
 import { analyticsApi } from '../../api/hmsApi';
 import { authApi } from '../../api/authApi';
 
@@ -38,6 +39,7 @@ export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const activeBranchId = useAuthStore((s) => s.activeBranchPublicId);
   const hasPermission = useAuthStore((s) => s.hasPermission);
+  const themeMode = useThemeStore((s) => s.mode);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -82,6 +84,18 @@ export function DashboardPage() {
   const bedPct = metrics && metrics.totalBeds > 0
     ? Math.round((metrics.occupiedBeds / metrics.totalBeds) * 100)
     : 0;
+
+  const isDarkSurface = themeMode === 'dark' || themeMode === 'ocean';
+  const gridStroke = isDarkSurface ? 'rgba(148, 163, 184, 0.16)' : '#e2e8f0';
+  const axisTick = { fill: isDarkSurface ? '#94a3b8' : '#64748b', fontSize: 11 };
+  const primaryChartColor = themeMode === 'ocean' ? '#38bdf8' : themeMode === 'dark' ? '#14b8a6' : '#0f766e';
+  const secondaryChartColor = themeMode === 'ocean' ? '#2dd4bf' : '#0284c7';
+  const tooltipStyle = {
+    backgroundColor: isDarkSurface ? '#0f172a' : '#ffffff',
+    borderColor: isDarkSurface ? '#334155' : '#e2e8f0',
+    color: isDarkSurface ? '#f8fafc' : '#0f172a',
+    borderRadius: 8,
+  };
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
@@ -139,47 +153,47 @@ export function DashboardPage() {
 
       {hasPermission('REPORT_READ') && metrics && (
         <>
-          <Row gutter={[16, 16]}>
-            <Col xs={24} sm={12} lg={4}>
-              <Card className="hms-kpi-card">
-                <Statistic className="tabular-nums" title="Registered Patients" value={metrics.totalPatients} prefix={<TeamOutlined style={{ color: '#0f766e' }} />} />
+          <Row gutter={[16, 16]} align="stretch">
+            <Col xs={24} sm={12} lg={4} style={{ display: 'flex' }}>
+              <Card className="hms-kpi-card" style={{ width: '100%' }}>
+                <Statistic className="tabular-nums" title="Registered Patients" value={metrics.totalPatients} prefix={<TeamOutlined style={{ color: primaryChartColor }} />} />
               </Card>
             </Col>
-            <Col xs={24} sm={12} lg={4}>
-              <Card className="hms-kpi-card">
-                <Statistic className="tabular-nums" title="Today's OPD" value={metrics.todaysAppointments} prefix={<CalendarOutlined style={{ color: '#0284c7' }} />} />
+            <Col xs={24} sm={12} lg={4} style={{ display: 'flex' }}>
+              <Card className="hms-kpi-card" style={{ width: '100%' }}>
+                <Statistic className="tabular-nums" title="Today's OPD" value={metrics.todaysAppointments} prefix={<CalendarOutlined style={{ color: secondaryChartColor }} />} />
               </Card>
             </Col>
-            <Col xs={24} sm={12} lg={4}>
-              <Card className="hms-kpi-card">
+            <Col xs={24} sm={12} lg={4} style={{ display: 'flex' }}>
+              <Card className="hms-kpi-card" style={{ width: '100%' }}>
                 <Statistic
                   className="tabular-nums"
                   title="IPD Bed Occupancy"
                   value={metrics.occupiedBeds}
                   suffix={`/ ${metrics.totalBeds}`}
-                  prefix={<HomeOutlined style={{ color: '#7c3aed' }} />}
+                  prefix={<HomeOutlined style={{ color: '#a855f7' }} />}
                 />
-                <Progress percent={bedPct} size="small" showInfo={false} strokeColor="#7c3aed" style={{ marginTop: 6 }} />
+                <Progress percent={bedPct} size="small" showInfo={false} strokeColor="#a855f7" style={{ marginTop: 6, marginBottom: 0 }} />
               </Card>
             </Col>
-            <Col xs={24} sm={12} lg={4}>
-              <Card className="hms-kpi-card">
-                <Statistic className="tabular-nums" title="Today's Revenue" value={metrics.todaysRevenue} prefix={<DollarOutlined style={{ color: '#15803d' }} />} precision={2} />
+            <Col xs={24} sm={12} lg={4} style={{ display: 'flex' }}>
+              <Card className="hms-kpi-card" style={{ width: '100%' }}>
+                <Statistic className="tabular-nums" title="Today's Revenue" value={metrics.todaysRevenue} prefix={<DollarOutlined style={{ color: '#22c55e' }} />} precision={2} />
               </Card>
             </Col>
-            <Col xs={24} sm={12} lg={4}>
-              <Card className="hms-kpi-card">
-                <Statistic className="tabular-nums" title="Pending Lab Orders" value={metrics.pendingLabOrders} prefix={<ExperimentOutlined style={{ color: '#d97706' }} />} />
+            <Col xs={24} sm={12} lg={4} style={{ display: 'flex' }}>
+              <Card className="hms-kpi-card" style={{ width: '100%' }}>
+                <Statistic className="tabular-nums" title="Pending Lab Orders" value={metrics.pendingLabOrders} prefix={<ExperimentOutlined style={{ color: '#f59e0b' }} />} />
               </Card>
             </Col>
-            <Col xs={24} sm={12} lg={4}>
-              <Card className="hms-kpi-card">
+            <Col xs={24} sm={12} lg={4} style={{ display: 'flex' }}>
+              <Card className="hms-kpi-card" style={{ width: '100%' }}>
                 <Statistic
                   className="tabular-nums"
                   title="Low Stock Alerts"
                   value={metrics.lowStockDrugsCount}
                   prefix={<MedicineBoxOutlined />}
-                  valueStyle={{ color: metrics.lowStockDrugsCount > 0 ? '#cf1322' : '#0f766e' }}
+                  valueStyle={{ color: metrics.lowStockDrugsCount > 0 ? '#ef4444' : primaryChartColor }}
                 />
               </Card>
             </Col>
@@ -193,15 +207,15 @@ export function DashboardPage() {
                     <AreaChart data={metrics.last7Days}>
                       <defs>
                         <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#0f766e" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#0f766e" stopOpacity={0} />
+                          <stop offset="5%" stopColor={primaryChartColor} stopOpacity={0.35} />
+                          <stop offset="95%" stopColor={primaryChartColor} stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="date" />
-                      <YAxis />
-                      <Tooltip />
-                      <Area type="monotone" dataKey="revenue" stroke="#0f766e" fill="url(#revGrad)" strokeWidth={2.5} name="Revenue (INR)" />
+                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                      <XAxis dataKey="date" tick={axisTick} stroke={gridStroke} />
+                      <YAxis tick={axisTick} stroke={gridStroke} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Area type="monotone" dataKey="revenue" stroke={primaryChartColor} fill="url(#revGrad)" strokeWidth={2.5} name="Revenue (INR)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -212,11 +226,11 @@ export function DashboardPage() {
                 <div style={{ width: '100%', height: 270 }}>
                   <ResponsiveContainer>
                     <BarChart data={metrics.last7Days}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="date" />
-                      <YAxis allowDecimals={false} />
-                      <Tooltip />
-                      <Bar dataKey="visits" fill="#0284c7" name="OPD Visits" radius={[6, 6, 0, 0]} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                      <XAxis dataKey="date" tick={axisTick} stroke={gridStroke} />
+                      <YAxis allowDecimals={false} tick={axisTick} stroke={gridStroke} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Bar dataKey="visits" fill={secondaryChartColor} name="OPD Visits" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -235,6 +249,7 @@ export function DashboardPage() {
                         cy="50%"
                         innerRadius={45}
                         outerRadius={78}
+                        stroke="none"
                       >
                         {(metrics.paymentModes.length > 0 ? metrics.paymentModes : [{ mode: 'None', amount: 1 }]).map(
                           (_, idx) => (
@@ -242,8 +257,8 @@ export function DashboardPage() {
                           )
                         )}
                       </Pie>
-                      <Tooltip />
-                      <Legend />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Legend wrapperStyle={{ fontSize: 12 }} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>

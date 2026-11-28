@@ -7,6 +7,7 @@
   --hms-surface: #ffffff;
   --hms-surface-alt: #f8fafc;
   --hms-border: #e2e8f0;
+  --hms-sider-bg: #0f172a;
   --hms-hero: linear-gradient(145deg, #0f172a 0%, #0f766e 100%);
 }
 
@@ -18,6 +19,7 @@
   --hms-surface: #111827;
   --hms-surface-alt: #1e293b;
   --hms-border: #1f2937;
+  --hms-sider-bg: #090e1a;
   --hms-hero: linear-gradient(145deg, #020617 0%, #115e59 100%);
 }
 
@@ -29,6 +31,7 @@
   --hms-surface: #0c2233;
   --hms-surface-alt: #122d42;
   --hms-border: #1b3b54;
+  --hms-sider-bg: #04101a;
   --hms-hero: linear-gradient(145deg, #04121d 0%, #0369a1 100%);
 }
 
@@ -47,6 +50,7 @@ html, body, #root {
 }
 
 .hms-kpi-card {
+  height: 100%;
   border-radius: 12px !important;
   border: 1px solid var(--hms-border) !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
@@ -58,6 +62,18 @@ html, body, #root {
   box-shadow: 0 8px 20px rgba(15, 118, 110, 0.12) !important;
 }
 
+.hms-sider {
+  background: var(--hms-sider-bg) !important;
+  height: 100vh;
+  position: sticky !important;
+  top: 0;
+  border-right: 1px solid var(--hms-border);
+}
+
+.hms-sider .ant-menu-dark {
+  background: transparent !important;
+}
+
 .hms-shell-header {
   background: var(--hms-surface) !important;
   padding: 0 24px !important;
@@ -65,6 +81,9 @@ html, body, #root {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--hms-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 
 .hms-shell-content {
@@ -79,6 +98,7 @@ html, body, #root {
 .hms-quick-bar {
   background: var(--hms-surface-alt) !important;
   border-radius: 10px !important;
+  border: 1px solid var(--hms-border) !important;
 }
 
 .hms-login-hero {
